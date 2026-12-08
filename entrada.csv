@@ -1,0 +1,14 @@
+id,city,neighborhood,area_m2,bedrooms,bathrooms,parking_spaces,condo_fee,pets_allowed,is_house,has_pool,has_gym,has_party_hall,has_barbecue_grill,has_air_conditioning,has_balcony,has_furnished,has_elevator
+1,Vitória,Mata da Praia,283,4,5,4,0,0,1,1,0,1,1,1,1,0,0
+2,Serra,Valparaíso,242,4,3,3,0.1,0,1,0,0,0,1,1,0,1,0
+3,Vila Velha,Jaburuna,256,3,5,1,0,0,1,0,0,0,0,1,0,0,0
+4,Vitória,Ilha do Boi,523,3,5,2,0,0,1,1,0,0,1,0,0,0,0
+5,Cariacica,Campo Grande,70,3,2,0,0,1,0,0,0,0,0,0,1,0,0
+6,Cariacica,Campo Grande,130,3,2,0,0,0,0,0,0,0,0,0,1,0,0
+7,Serra,Parque Residencial Laranjeiras,129,3,3,2,491.19,0,0,1,1,1,1,0,1,0,1
+8,Vila Velha,Praia de Itaparica,61.73,2,2,1,403.08,0,0,1,0,1,1,0,1,0,1
+9,Vila Velha,Itapuã,90,3,3,2,547.21,0,0,1,1,1,1,1,0,0,1
+10,Vitória,Santa Lúcia,80,3,1,1,0,0,0,0,0,0,0,0,0,0,0
+11,Vitória,Jardim Camburi,70,2,2,1,256.0,0,0,0,0,0,0,0,0,0,0
+12,Vitória,Jardim da Penha,38,2,1,0,0,0,0,0,0,0,0,0,0,0,0
+13,Guarapari,Centro,53,1,1,1,0,0,0,0,0,0,0,0,0,0,1

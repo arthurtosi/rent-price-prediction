@@ -1,0 +1,476 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Modelo Preditivo de Valor de Aluguel de Imóveis da Grande Vitória\\
+}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Arthur Tosi}
+\IEEEauthorblockA{\textit{Curso de Ciência da Computação} \\
+\textit{Universidade Federal do Espírito Santo}\\
+Serra, Brasil \\
+arthur.tosi@edu.ufes.br}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} João Pedro Loss}
+\IEEEauthorblockA{\textit{Curso de Ciência da Computação} \\
+\textit{Universidade Federal do Espírito Santo}\\
+Vila Velha, Brasil \\
+joao.loss@edu.ufes.br}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Pedro Malini}
+\IEEEauthorblockA{\textit{Curso de Ciência da Computação} \\
+\textit{Universidade Federal do Espírito Santo}\\
+Vila Velha, Brasil \\
+pedro.malini@edu.ufes.br}
+}
+
+\maketitle
+
+\begin{abstract}
+Este trabalho apresenta o desenvolvimento de um modelo preditivo para o valor de aluguel de imóveis da Grande Vitória usando o algoritmo XGBoost. Foram utilizadas características dos imóveis para treinamento e obtenção do modelo.
+\end{abstract}
+
+\begin{IEEEkeywords}
+real estate market, Grande Vitória, machine learning, xgboost, rent prediction.
+\end{IEEEkeywords}
+
+\section{Introdução}
+Este trabalho constitui no desafio de predizer o valor de aluguel dos imóveis da Grande Vitória. O desenvolvimento levou à aplicação do algoritmo XGBoost para representar o problema. O processo de desenvolvimento foi realizado na seguinte ordem:
+\begin{itemize}
+    \item Coleta de dados.
+    \item Leitura dos dados.
+    \item Análise exploratória dos dados.
+    \item Engenharia de atributos.
+    \item Modelagem do problema.
+    \item Análise de resultados.
+\end{itemize}
+Cada tópico será abordado individualmente ao longo deste paper.
+
+\section{Coleta De Dados}
+
+\subsection{Fontes Utilizadas}
+As fontes utilizadas foram os websites:
+\begin{itemize}
+    \item \href{https://www.vivareal.com.br}{VivaReal}
+    \item \href{https://www.olx.com.br}{OLX}
+    \item \href{https://www.netimoveis.com}{Netimóveis}
+    \item \href{https://www.zapimoveis.com.br}{Zap Imóveis}
+\end{itemize}
+
+\subsection{Estratégia da Coleta}
+A base de dados utilizada neste trabalho foi construída por meio da
+coleta automatizada de anúncios de imóveis residenciais para locação
+disponíveis nas plataformas VivaReal, ZAP Imóveis, Netimóveis e OLX.
+O objetivo dessa etapa foi reunir informações sobre imóveis localizados
+na Região Metropolitana da Grande Vitória, incluindo características
+físicas, localização e valores associados à locação.
+
+Para as plataformas VivaReal e ZAP Imóveis, a coleta foi realizada com
+a biblioteca Playwright, responsável por automatizar a navegação em um
+navegador Chromium. Os algoritmos percorrem sequencialmente as páginas
+de resultados e extraem os anúncios presentes em estruturas JSON-LD
+incorporadas ao código HTML. Essa abordagem foi escolhida por fornecer
+dados estruturados e apresentar menor dependência em relação aos nomes
+das classes CSS utilizadas pelas páginas. Quando determinadas
+informações, como IPTU e taxa de condomínio, não estavam disponíveis no
+JSON-LD, o texto visual dos cartões dos anúncios também foi analisado.
+
+Na plataforma Netimóveis, os dados foram obtidos diretamente por meio de
+requisições HTTP ao endpoint utilizado pelo próprio site para carregar
+os resultados de pesquisa. As respostas em formato JSON foram
+processadas para recuperar informações como preço do aluguel,
+condomínio, IPTU, área privativa, quantidade de quartos, banheiros,
+vagas de garagem, localização e comodidades.
+
+A coleta na OLX foi realizada em duas etapas. Inicialmente, o algoritmo
+percorreu as páginas de resultados e armazenou os endereços individuais
+dos anúncios. Em seguida, cada página de anúncio foi acessada para
+extrair informações como preço do aluguel, condomínio, IPTU, área útil,
+número de quartos, banheiros, vagas de garagem e CEP. Foram utilizados
+intervalos entre as requisições e a navegação em modo visível para
+reduzir falhas de carregamento durante a coleta.
+
+Após a extração, os registros obtidos nas diferentes plataformas foram
+convertidos para um esquema comum. Entre as variáveis padronizadas
+estão a plataforma de origem, o identificador do anúncio, o tipo do
+imóvel, o município, o bairro, o preço do aluguel, a taxa de condomínio,
+o IPTU, a área, o número de quartos, banheiros e vagas, além da presença
+de comodidades como piscina, elevador, varanda, academia, salão de
+festas, churrasqueira, mobília e ar-condicionado.
+
+Os valores monetários e numéricos foram convertidos para representações
+adequadas ao processamento computacional. Espaços e quebras de linha
+foram removidos dos campos textuais, e anúncios repetidos foram
+identificados por meio de seus identificadores únicos. Para os registros
+da OLX que continham CEP, a localização foi complementada por consultas
+à API ViaCEP, permitindo recuperar logradouro, bairro, município e
+unidade federativa.
+
+Ao final do processo, os dados de cada plataforma foram armazenados em
+arquivos CSV e posteriormente combinados para formar a base utilizada
+nas etapas de limpeza, análise exploratória e treinamento dos modelos
+preditivos.
+
+\subsection{Volume de Dados Obtidos}
+\begin{table}[htbp]
+\caption{Dados obtidos por site}
+\begin{center}
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Fonte} & \textbf{Quantidade de dados} \\
+\hline
+VivaReal & 1465 \\
+\hline
+ZAP Imóveis & 1912 \\
+\hline
+Netimóveis & 173 \\
+\hline
+OLX & 3643 \\
+\hline
+Total & 7193 \\
+\hline
+\end{tabular}
+\label{tab:dados_por_site}
+\end{center}
+\end{table}
+
+\subsection{Dados no Dataset}
+\begin{table}[htbp]
+\caption{Descrição das variáveis do conjunto de dados}
+\begin{center}
+\scriptsize
+\begin{tabular}{|p{1.9cm}|p{0.9cm}|p{4.2cm}|}
+\hline
+\textbf{Nome} & \textbf{Tipo} & \textbf{Significado} \\
+\hline
+source & string & Plataforma de origem do anúncio. \\
+\hline
+listing\_id & int & Identificador único do anúncio na plataforma. \\
+\hline
+url & string & Link do anúncio. \\
+\hline
+city & string & Município onde o imóvel está localizado. \\
+\hline
+neighborhood & string & Bairro onde o imóvel está localizado. \\
+\hline
+street & string & Rua do imóvel. \\
+\hline
+property\_type & string & Tipo do imóvel: casa ou apartamento. \\
+\hline
+state & string & Estado onde o imóvel está localizado.(Ex: ES, RJ, etc) \\
+\hline
+rent\_price & float & Valor mensal do aluguel, em reais. \\
+\hline
+condo\_fee & float & Valor mensal da taxa de condomínio, em reais. \\
+\hline
+iptu & float & Valor informado do IPTU, em reais. \\
+\hline
+area\_m2 & float & Área do imóvel em metros quadrados. \\
+\hline
+bedrooms & int & Quantidade de quartos do imóvel. \\
+\hline
+bathrooms & int & Quantidade de banheiros do imóvel. \\
+\hline
+parking\_spaces & int & Quantidade de vagas de garagem. \\
+\hline
+pets\_allowed & int & Indica se animais são permitidos: 1 para sim e 0 para não. \\
+\hline
+amenities\_raw & string & Lista textual das comodidades presentes no imóvel. \\
+\hline
+has\_pool & int & Indica a presença de piscina. \\
+\hline
+has\_elevator & int & Indica a presença de elevador. \\
+\hline
+has\_balcony & int & Indica a presença de varanda. \\
+\hline
+has\_gym & int & Indica a presença de academia. \\
+\hline
+has\_party\_hall & int & Indica a presença de salão de festas. \\
+\hline
+has\_barbecue\_grill & int & Indica a presença de churrasqueira. \\
+\hline
+has\_furnished & int & Indica se o imóvel é mobiliado. \\
+\hline
+has\_air\_conditioning & int & Indica a presença de ar-condicionado. \\
+\hline
+cep & int & CEP do imóvel. \\
+\hline
+\end{tabular}
+\label{tab:descricao_variaveis}
+\end{center}
+\end{table}
+
+\section{Análise Exploratória}
+O processo de análise exploratória foi realizado de forma extensa no notebook de limpeza de dados, abordando análises univariadas e bivariadas. Um resumo das análises feitas antes do tratamento dos dados é demonstrado a seguir:
+
+\subsection{Valores Faltantes}
+\begin{table}[htbp]
+\caption{Valores ausentes por variável}
+\begin{center}
+\scriptsize
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Variável} & \textbf{Nulos} & \textbf{Percentual} \\
+\hline
+property\_type & 3643 & 51\% \\
+\hline
+cep & 3554 & 49\% \\
+\hline
+iptu & 2803 & 39\% \\
+\hline
+condo\_fee & 1583 & 22\% \\
+\hline
+parking\_spaces & 1370 & 19\% \\
+\hline
+amenities\_raw & 1124 & 16\% \\
+\hline
+area\_m2 & 1114 & 15\% \\
+\hline
+street & 952 & 13\% \\
+\hline
+bedrooms & 205 & 3\% \\
+\hline
+bathrooms & 202 & 3\% \\
+\hline
+rent\_price & 190 & 3\% \\
+\hline
+neighborhood & 118 & 2\% \\
+\hline
+city & 34 & 0\% \\
+\hline
+state & 34 & 0\% \\
+\hline
+listing\_id & 4 & 0\% \\
+\hline
+\end{tabular}
+\label{tab:valores_ausentes}
+\end{center}
+\end{table}
+Há muitos valores faltantes para tipo de propriedade, cep, taxa de condomínio, vagas de garagem e metros quadrados. Em contrapartida, há colunas em que poucos são os dados faltantes.
+
+\subsection{Amplitude de Variáveis}
+Os valores não filtrados contém um valor mínimo de R\$ 50 e R\$ 2.100.000. Isso mostra que a coleta dos dados coletou possivelmente hospedagens de pouco tempo(ex: 1 dia), o que justifica os valores baixos, e também coletou imóveis à venda - razão de aparecerem valores milionários.
+
+Além disso, o número máximo de banheiros e de quartos são respectivamente 11 e 30, além de haver imóveis sem banheiro ou quarto, o que não é comum para um aluguel comum que se enquadra aos propósitos deste modelo preditivo.
+
+A amplitude grande também se repete para o número de vagas na garagem., em que há imóveis com 71 vagas no dataset.
+
+\subsection{Correlação Linear entre as Variáveis}
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{dataviz/corr_pearson_initial.png}}
+\caption{Correlação de Pearson (Valor de Aluguel x Demais Variáveis).}
+\label{fig}
+\end{figure}
+
+As variáveis independentes não expressam qualquer correlação linear pelo coeficiente de pearson com a variável target "valor do aluguel". Isso também mostra que as análises bivariadas entre a variável target e as variáveis dependentes tendem a não mostrar qualquer tendência.
+
+\subsection{Engenharia de Atributos}
+
+Após a etapa de limpeza, foram realizadas transformações com o objetivo
+de tornar os dados mais adequados ao treinamento dos modelos. Inicialmente,
+os valores ausentes das variáveis \texttt{condo\_fee} e
+\texttt{parking\_spaces} foram substituídos por zero, considerando que a
+ausência dessas informações poderia representar imóveis sem taxa de
+condomínio ou sem vaga de garagem.
+
+Também foi criada a variável binária \texttt{is\_house}, obtida a partir
+da presença da palavra ``casa'' na URL do anúncio. Essa variável assume o
+valor 1 para casas e 0 para os demais tipos de imóveis, permitindo que o
+modelo diferencie essas categorias de forma numérica.
+
+Para auxiliar na identificação de anúncios duplicados entre diferentes
+plataformas, foram construídos atributos temporários baseados no bairro,
+na área arredondada, no preço de aluguel agrupado, no número de quartos,
+no número de banheiros e no nome normalizado da rua. Os nomes das ruas
+foram convertidos para letras minúsculas, tiveram os acentos e caracteres
+especiais removidos e foram comparados por similaridade textual. Esses
+atributos foram utilizados apenas na deduplicação e não permaneceram na
+base final.
+
+Além disso, foi calculada temporariamente a razão entre o preço do aluguel
+e a área do imóvel, em reais por metro quadrado. Esse indicador foi
+utilizado para identificar e remover registros com valores considerados
+implausíveis, embora não tenha sido mantido como variável explicativa no
+conjunto final.
+
+Por fim, foram removidos atributos sem utilidade direta para a modelagem
+ou com alta quantidade de valores ausentes, como identificador do anúncio, URL, CEP, estado, rua, texto bruto das comodidades e IPTU. Foram mantidas as características numéricas, categóricas e binárias relacionadas ao imóvel e à sua localização.
+
+\section{Limpeza dos Dados}
+Após a integração dos dados coletados nas diferentes plataformas, foi
+realizada uma etapa de limpeza para garantir maior consistência e
+qualidade da base utilizada na modelagem. Inicialmente, foram analisados
+os valores ausentes de cada variável. Registros sem informações
+essenciais, como preço do aluguel, área, quantidade de quartos,
+banheiros, cidade ou bairro, foram removidos, enquanto campos como taxa
+de condomínio e número de vagas tiveram seus valores ausentes
+substituídos por zero.
+
+Realizou-se o uso de regex na url de cada registro para identificar estabelecimentos que não são do espaço desejado no dataset, como alugueis para temporada, alugueis para fim de semana ou fim de ano, studios, salas comercias, cerimonias, sala de advocacia, erc.
+
+Também foram eliminadas colunas que não contribuíam diretamente para a
+predição, como identificadores dos anúncios, URLs, CEP, estado, rua,
+IPTU e a descrição textual das comodidades. As variáveis numéricas foram
+convertidas para tipos adequados, e os campos binários foram
+padronizados com os valores 0 e 1.
+
+Em seguida, foram removidos anúncios duplicados. Além das duplicatas
+exatas, foram identificados anúncios semelhantes publicados em
+plataformas distintas, considerando atributos como município, bairro,
+rua, área, preço, quantidade de quartos e banheiros.
+
+Por fim, foram aplicados filtros para excluir registros com valores inconsistentes ou pouco representativos, como aluguéis com preços baixo (abaixo de R\$ 800) ou elevados(acima de R\$ 15.000), áreas inválida (acima de 1000m² e abaixo de 15m²), valores anormais de aluguel por metro quadrado e imóveis com mais de 8 quartos ou banheiros. Após essas etapas, foi obtida uma base mais consistente e adequada para a análise exploratória e para o treinamento dos modelos preditivos.
+
+Com os dados tratados, ocorreu o salvamento do dataset no arquivo \texttt{cleaned\_data.csv} e foi possível expressar melhor a análise dos dados.
+
+\subsection{Análises Gráficas após Limpeza dos Dados}
+\subsubsection{Frequência Intervalar de Aŕea de Imóveis}
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{dataviz/intervalo-de-area-m2.png}}
+\caption{Distribuição percentual intervalar da área dos imóveis.}
+\label{fig}
+\end{figure}
+
+A maioria dos imóveis no dataset estão entre 50-100m².
+
+\subsubsection{Boxplot do Valor do Auguel por Cidade}
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{dataviz/boxplot_valor_do_aluguel_por_cidade.png}}
+\caption{Boxplot: valor do aluguel por cidade.}
+\label{fig}
+\end{figure}
+
+Vê-se que Vitória, Vila Velha e Guarapari apresentam imóveis com preços mais elevados no geral. Além disso, vê-se a falta de imóveis em Fundão. Uma análise implícita desses dados leva a dizer que cidades com habitações predominantemente litorâneas na Grande Vitória apresentam alugueis mais caros nesse dataset.
+
+\subsubsection{Boxplot: valor do aluguel por número de quartos.}
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{dataviz/numero-de-quarto-x-alugue-boxplot.png}}
+\caption{Boxplot: valor do aluguel por número de quartos.}
+\label{fig}
+\end{figure}
+
+Vê-se que o número de quartos influencia no valor do aluguel positivamente. Considerando a faixa de 1 a 5 quartos, há um claro deslocamento para cima da mediana e do boxplot, o que mostra que o valor do aluguel tende a aumentar quando o número de quartos aumenta. 
+
+\section{Modelagem do Problema}
+\subsection{Modelos Avaliados}
+
+Inicialmente, houve a escolha trivial do tipo de modelo preditivo de Regressão Linear, com aplicação de seleção de k melhores features, de penalidades Lasso e Ridge, e de features polinomiais. Contudo, o modelo estava atingindo uma pontuação r² máxima de 0.7 para os dados de teste sem apresentar mais indícios de melhora.
+
+Em seguida, o modelo escolhido foi o XGBoost por causa de sua abordagem de refinamento com árvores de decisão, que são capazes de capturar relações não-lineares com maior naturalidade. Logo, o valor do aluguel pode ser melhor expresso pela combinação de suas variáveis. 
+
+\subsection{Processo de Treinamento}
+
+Em razão do XGBoost usar Árvores, que não usam coeficientes sensíveis à escala, as variáveis numéricas foram colocadas diretamente no Pipeline do modelo, enquanto as variáveis categoricas passaram pelo One Hot Encoding.
+
+Foram avaliadas diferentes formas de representar a localização dos
+imóveis, mantendo o mesmo algoritmo e o mesmo conjunto básico de
+atributos. As estratégias comparadas foram: utilização apenas da cidade,
+inclusão das coordenadas geográficas de latitude e longitude, codificação
+dos bairros pela mediana do aluguel por metro quadrado, combinação entre
+mediana e coordenadas geográficas e agrupamento dos bairros por meio do
+algoritmo K-Means.
+
+A codificação pela mediana foi construída exclusivamente com os dados de
+treinamento, atribuindo aos bairros pouco frequentes ou desconhecidos a
+mediana da respectiva cidade. Já a estratégia de agrupamento separou os bairros em cinco grupos ordenados pelo valor mediano do aluguel por metro quadrado. As coordenadas geográficas foram adicionadas a partir de um arquivo de localização, utilizando o centroide da cidade quando o bairro não possuía coordenadas disponíveis.
+
+O conjunto final, composto por 2670 registros, foi dividido de forma
+aleatória em 70\% para treinamento e 30\% para teste, resultando em 1869
+imóveis no conjunto de treinamento e 801 no conjunto de teste. Foi
+utilizada uma semente fixa para garantir a reprodutibilidade e manter a
+mesma divisão em todos os experimentos.
+
+A seleção dos hiperparâmetros do XGBoost foi realizada por meio do
+\textit{GridSearchCV}, com validação cruzada de cinco partes. Foram
+avaliadas diferentes combinações para o número de árvores, taxa de
+aprendizado, profundidade máxima, proporção de amostras e proporção de
+atributos utilizadas em cada árvore. A função adotada para selecionar a
+melhor combinação foi o erro absoluto médio negativo.
+
+O conjunto de teste foi mantido separado durante a escolha das
+estratégias e utilizado apenas na avaliação final, evitando que as
+decisões do modelo fossem influenciadas pelos dados empregados para medir
+sua capacidade de generalização.
+
+\subsection{Critérios de Seleção}
+
+A seleção da melhor configuração considerou o erro absoluto médio
+(MAE), a raiz do erro quadrático médio (RMSE), o erro percentual absoluto
+médio (MAPE), o coeficiente de determinação \(r^2\) e a porcentagem de
+previsões com erro inferior ou igual a 15\%.
+
+A configuração final foi escolhida priorizando menores valores de MAE,
+RMSE e MAPE, maior \(r^2\) e maior quantidade de previsões dentro da
+margem de erro de 15\%. A utilização das informações geográficas
+apresentou desempenho superior à configuração sem representação
+específica do bairro.
+
+\section{Discussão dos Resultados}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{dataviz/onde-o-modelo-erra-por-faixa-de-preco.png}}
+\caption{Gráfico de Barras: onde o modelo erra em porcentagem por faixa de preço.}
+\label{fig}
+\end{figure}
+
+A análise por faixa de preço demonstrou que o modelo apresentou melhor
+desempenho para imóveis com aluguel entre R\$ 1500 e R\$ 5000. Nesse
+intervalo, que concentrou a maior parte dos registros de teste, o MAPE
+foi de 14,7\% e 62,5\% das previsões ficaram dentro da margem de erro de
+15\%.
+
+Para imóveis com aluguel de até R\$ 1500, o MAPE aumentou para 31,7\%,
+enquanto apenas 36,4\% das previsões permaneceram dentro da margem de
+15\%. Nos imóveis com valores superiores a R\$ 5000, o MAPE foi de
+21,4\%, com 41,2\% das previsões dentro dessa margem.
+
+Esses resultados sugerem que o modelo possui maior confiabilidade na
+faixa intermediária de preços. O desempenho inferior nos extremos pode
+estar relacionado à menor quantidade de exemplos disponíveis, à maior
+heterogeneidade dos imóveis e à presença de características não
+representadas na base, como estado de conservação, qualidade do
+acabamento, proximidade de pontos de interesse e vista privilegiada.
+
+\section{Conclusão}
+
+Este trabalho apresentou o desenvolvimento de um modelo baseado em
+XGBoost para estimar os valores de aluguel de imóveis na Região
+Metropolitana da Grande Vitória. A partir dos dados coletados em
+diferentes plataformas imobiliárias, foram realizadas etapas de limpeza,
+padronização, engenharia de atributos e comparação entre diferentes
+formas de representação da localização.
+
+Os resultados mostraram que a inclusão de informações geográficas
+contribuiu para melhorar a capacidade preditiva do modelo. A configuração
+final alcançou \(R^2\) de 0,79 e MAPE de 17,37\% no conjunto de teste,
+apresentando melhor desempenho principalmente nos imóveis pertencentes à
+faixa intermediária de preços.
+
+Apesar dos resultados satisfatórios, a diferença entre o desempenho nos
+dados de treinamento e de teste indica a presença de algum nível de
+sobreajuste. Além disso, os erros mais elevados nos imóveis de menor e
+maior valor demonstram que o modelo ainda apresenta limitações para
+representar os extremos do mercado imobiliário.
+
+\section{Possíveis Melhorias}
+\begin{itemize}
+    \item Poderiam ser acrescidas novas colunas que sabe-se, pelo conhecimento do domínio,que acrescentam valor ao imóvel, como presença próximo à praia, à universidade e a centros comerciais.
+    \item Poderia ser feito uma parceria com corretoras de imóveis, pois estas, possivelmente, apresentam dados tratados, o que traz dados de qualidade para o dataset. Além de solucionar os ruídos no dataset, isso também resolve outro problema: as pessoas podem colocar o preço que entenderem justos por seus imóveis nos websites, logo podem colocar preços mais baixos ou mais alto que realmente valem.
+    \item É válido testar um intervalo maior de hiperparâmetros observando se algum pode apresentaar uma melhora no modelo, ou um equilíbrio maior entre as métricas de treino e teste.
+    \item Por fim, uma melhoria seria garantir que os dados estão atualizados, visto que até mesmo nos websistes há a ocorrência de imóveis que já estão alugados, ou que não há garantia de estarem de fato sob a ossibilidade de aluguel. 
+\end{itemize}
+
+
+\end{document}
